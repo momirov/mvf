@@ -9,13 +9,15 @@ if (!(maxCostUsd > 0 && maxCostUsd < Infinity)) throw new Error('MAX_COST_USD mu
 
 const docker = (args, options) => spawnSync('docker', args, { encoding: 'utf8', maxBuffer: 1 << 28, ...options });
 
-// .git is mounted read-only so the agent cannot plant hooks or config that later run on the host.
+// .git is read-only so the agent cannot plant hooks or config that later run on the host.
+// .github/workflows is read-only because GitHub rejects workflow changes pushed with the Actions token.
 const started = docker([
   'run', '-d', '--rm', '--init',
   '--user', `${process.getuid()}:${process.getgid()}`,
   '-e', 'HOME=/tmp',
   '-v', `${WORK_DIR}:/work`,
   '-v', `${WORK_DIR}/.git:/work/.git:ro`,
+  '-v', `${WORK_DIR}/.github/workflows:/work/.github/workflows:ro`,
   '-w', '/work',
   'node:24', 'sleep', 'infinity',
 ]);

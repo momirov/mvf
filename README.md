@@ -51,8 +51,8 @@ If you change the model, change `PRICE` next to it. The loop calculates the spen
 ## Limits
 
 - The spending cap applies to one run, and each time you add the label you start a new run. To limit the total, set a monthly spend limit on the API key's workspace in the Claude Console.
-- GitHub does not automatically run `pull_request` workflows for pull requests that the factory opens with its built-in token. The check command has already passed inside the run.
-- The built-in token cannot push changes to `.github/workflows`, so an issue that asks for one fails at the publish step.
+- GitHub holds `pull_request` workflows on the factory's pull requests until someone with write access selects **Approve workflows to run**.
+- The factory cannot change `.github/workflows`, because GitHub rejects such a push from the built-in token. Claude sees those files as read-only and puts the change that you need to make in its description. If nothing else changed, the run fails and the description is on the run's summary page.
 
 ## Test
 

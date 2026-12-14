@@ -37,7 +37,7 @@ jobs:
             ${{ github.event.issue.title }}
 
             ${{ github.event.issue.body }}
-        run: node factory/main.js > "$RUNNER_TEMP/summary.md"
+        run: node factory/main.js | tee "$RUNNER_TEMP/summary.md" "$GITHUB_STEP_SUMMARY"
 
       - name: Publish pull request
         working-directory: ${{ runner.temp }}/work
@@ -52,7 +52,7 @@ jobs:
           git switch -C "$branch"
           git add -A
           if git diff --cached --quiet; then
-            echo "::error::The agent finished without changing any files, so there is nothing to open a pull request for."
+            echo "::error::The agent finished without changing any files, so there is no pull request to open. The run summary has its explanation."
             exit 1
           fi
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
