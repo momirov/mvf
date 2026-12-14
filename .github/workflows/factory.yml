@@ -1,0 +1,67 @@
+name: factory
+
+on:
+  issues:
+    types: [labeled]
+
+jobs:
+  factory:
+    if: github.event.label.name == 'factory'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency: factory-${{ github.event.issue.number }}
+    permissions:
+      contents: write
+      pull-requests: write
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci
+      # The agent only sees this clone, so it cannot edit the factory code that runs it.
+      - run: git clone . "$RUNNER_TEMP/work"
+
+      - name: Run agent
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          WORK_DIR: ${{ runner.temp }}/work
+          CHECK_COMMAND: npm ci && npm test
+          TASK: |
+            ${{ github.event.issue.title }}
+
+            ${{ github.event.issue.body }}
+        run: node factory/main.js > "$RUNNER_TEMP/summary.md"
+
+      - name: Publish pull request
+        working-directory: ${{ runner.temp }}/work
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BASE: ${{ github.event.repository.default_branch }}
+          ISSUE: ${{ github.event.issue.number }}
+          TITLE: ${{ github.event.issue.title }}
+        run: |
+          branch="factory/issue-$ISSUE"
+          git switch -C "$branch"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "::error::The agent finished without changing any files, so there is nothing to open a pull request for."
+            exit 1
+          fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m "$TITLE" -m "Closes #$ISSUE"
+          gh auth setup-git
+          git push --force "https://github.com/$GH_REPO.git" "$branch"
+          { cat "$RUNNER_TEMP/summary.md"; printf '\n\nCloses #%s\n' "$ISSUE"; } > "$RUNNER_TEMP/body.md"
+          pr=$(gh pr list --head "$branch" --state open --json number --jq '.[0].number // empty')
+          if [ -n "$pr" ]; then
+            gh pr edit "$pr" --title "$TITLE" --body-file "$RUNNER_TEMP/body.md"
+          else
+            gh pr create --head "$branch" --base "$BASE" --title "$TITLE" --body-file "$RUNNER_TEMP/body.md"
+          fi
