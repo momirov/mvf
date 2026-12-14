@@ -4,6 +4,8 @@ import { runAgent } from './agent.js';
 
 const { TASK, WORK_DIR, CHECK_COMMAND = 'npm test' } = process.env;
 if (!TASK || !WORK_DIR) throw new Error('TASK and WORK_DIR are required');
+const maxCostUsd = Number(process.env.MAX_COST_USD);
+if (!(maxCostUsd > 0 && maxCostUsd < Infinity)) throw new Error('MAX_COST_USD must be a positive number');
 
 const docker = (args, options) => spawnSync('docker', args, { encoding: 'utf8', maxBuffer: 1 << 28, ...options });
 
@@ -31,7 +33,7 @@ async function bash(command) {
 }
 
 try {
-  console.log(await runAgent({ client: new Anthropic(), bash, task: TASK, check: CHECK_COMMAND }));
+  console.log(await runAgent({ client: new Anthropic(), bash, task: TASK, check: CHECK_COMMAND, maxCostUsd }));
 } finally {
   docker(['rm', '-f', container]);
 }

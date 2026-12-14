@@ -31,6 +31,7 @@ jobs:
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           WORK_DIR: ${{ runner.temp }}/work
+          MAX_COST_USD: 5
           CHECK_COMMAND: npm ci && npm test
           TASK: |
             ${{ github.event.issue.title }}
